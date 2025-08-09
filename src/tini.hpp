@@ -89,6 +89,32 @@ public:
 	bool add_group(const std::string& name);
 
 	/**
+	 * Get a group from the document or add new if not existing yet.
+	 * @param group_name Group's name.
+	 * @return Return a reference to the specified group
+	 */
+	InternalGroup& get_group(const std::string& group_name);
+
+	/**
+	 * Get a group from the document, if the group doesn't exist, throws exception @c IniUndefinedException
+	 * @param group_name Group's name.
+	 * @return Return a reference to the specified group
+	 * @exception IniUndefinedException This exception throw, if the group cannot be found.
+	 */
+	const InternalGroup& get_group(const std::string& group_name) const;
+
+	/**
+	 * Get the internal map of groups.
+	 * @return Return a reference to the internal map.
+	 */
+	constexpr const InternalMap& get_groups() const { return m_data; }
+	/**
+	 * Get the internal map of groups.
+	 * @return Return a reference to the internal map.
+	 */
+	InternalMap& get_groups();
+
+	/**
 	 * Set or add new key-value pair. This function creates new group if needed.
 	 * @param group_name Target group name.
 	 * @param key Key-value pair's keyword.
@@ -262,6 +288,24 @@ inline bool IniDocument::add_group(const std::string& name) {
 	return true;
 }
 
+inline IniDocument::InternalGroup& IniDocument::get_group(const std::string& group_name) {
+	if (!m_data.contains(group_name)) {
+		m_data.emplace(group_name, InternalGroup { });
+	}
+	return m_data.at(group_name);
+}
+
+inline const IniDocument::InternalGroup& IniDocument::get_group(const std::string& group_name) const {
+	if (!m_data.contains(group_name)) {
+		throw IniUndefinedException(std::format(R"(Group "{}" is undefined)", group_name));
+	}
+	return m_data.at(group_name);
+}
+
+inline IniDocument::InternalMap& IniDocument::get_groups() {
+	return m_data;
+}
+
 inline void IniDocument::set_value(const std::string& group_name, const std::string& key, const std::string& value) {
 	if (!m_data.contains(group_name)) {
 		add_group(group_name);
@@ -339,17 +383,11 @@ inline const std::string& IniDocument::operator[](const std::pair<std::string, s
 }
 
 inline IniDocument::InternalGroup& IniDocument::operator[](const std::string& group_name) {
-	if (!contains_group(group_name)) {
-		m_data.emplace(group_name, InternalGroup { });
-	}
-	return m_data.at(group_name);
+	return get_group(group_name);
 }
 
 inline const IniDocument::InternalGroup& IniDocument::operator[](const std::string& group_name) const {
-	if (!contains_group(group_name)) {
-		throw IniUndefinedException(std::format(R"(Group "{}" is undefined)", group_name));
-	}
-	return m_data.at(group_name);
+	return get_group(group_name);
 }
 
 inline void IniDocument::clear() {
